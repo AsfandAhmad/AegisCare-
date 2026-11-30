@@ -13,13 +13,16 @@ from hospital.gdpr import has_consented
 from hospital.ui.consent import render_consent_banner
 from hospital.ui.footer import render_footer
 from hospital.ui.login import render_login
-from hospital.ui.navigation import build_navigation
+from hospital.ui.navigation import build_navigation, render_navbar
 from hospital.ui.session import current_user, enforce_idle_timeout, logout
+from hospital.ui.theme import caption, inject_css, notice
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("hospital.app")
 
-st.set_page_config(page_title=config.APP_TITLE, page_icon="🏥", layout="wide")
+st.set_page_config(page_title=config.APP_TITLE, page_icon="🛡️", layout="wide",
+                   initial_sidebar_state="collapsed")
+inject_css()
 
 
 @st.cache_resource
@@ -33,9 +36,9 @@ def _initialize() -> datetime:
 
 
 def _service_unavailable(message: str) -> None:
-    st.error(message, icon=":material/cloud_off:")
-    st.caption("Your data is safe. The system will reconnect automatically.")
-    if st.button("Retry", icon=":material/refresh:"):
+    notice("danger", message)
+    caption("Your data is safe. The system will reconnect automatically.")
+    if st.button("Retry", type="primary"):
         st.rerun()
     st.stop()
 
@@ -54,12 +57,6 @@ if user is None:
     render_footer(started_at)
     st.stop()
 
-with st.sidebar:
-    st.markdown(f"**{user.username}**  \nRole: `{user.role}`")
-    if st.button("Log out", icon=":material/logout:", width="stretch"):
-        logout()
-        st.rerun()
-
 # GDPR consent gate: nothing else is reachable until the notice is accepted.
 try:
     consented = has_consented(user)
@@ -71,7 +68,15 @@ if not consented:
     render_footer(started_at)
     st.stop()
 
-page = build_navigation(user.role)
+page, allowed_pages = build_navigation(user.role)
+
+
+def _logout_and_restart() -> None:
+    logout()
+    st.rerun()
+
+
+render_navbar(user, page, allowed_pages, _logout_and_restart)
 
 # Error boundary: a failure inside one page never takes down the whole app.
 try:
@@ -80,13 +85,12 @@ except sqlite3.Error as exc:
     logger.exception("Database error on page %s", page.title)
     log_action("error", user.user_id, user.role,
                f"Database error on '{page.title}': {type(exc).__name__}")
-    st.error("A database error occurred. Please retry in a moment.", icon=":material/error:")
-    st.button("Retry", icon=":material/refresh:")
+    notice("danger", "A database error occurred. Please retry in a moment.")
+    st.button("Retry", type="primary")
 except Exception as exc:
     logger.exception("Unexpected error on page %s", page.title)
     log_action("error", user.user_id, user.role,
                f"Unexpected error on '{page.title}': {type(exc).__name__}")
-    st.error("Something went wrong on this page. The error has been logged.",
-             icon=":material/error:")
+    notice("danger", "Something went wrong on this page. The error has been logged.")
 
 render_footer(started_at)

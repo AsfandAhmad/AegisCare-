@@ -1,6 +1,8 @@
-# Hospital Privacy Dashboard
+# AegisCare
 
-A Streamlit dashboard for a community hospital moving from paper to digital records. It shows how the **CIA triad** (Confidentiality, Integrity, Availability) and core **GDPR** principles can be applied to a patient-records system, using Python, Streamlit and SQLite.
+**Aegis** (the shield) + **Care** (healthcare): *shielding every patient record.*
+
+AegisCare is a Streamlit hospital information system for a community hospital moving from paper to digital records. It shows how the **CIA triad** (Confidentiality, Integrity, Availability) and core **GDPR** principles can be applied to a patient-records system, using Python, Streamlit and SQLite.
 
 ## Quick start
 
@@ -13,6 +15,16 @@ streamlit run app.py
 
 Open http://localhost:8501. On first run the app creates `data/hospital.db`, generates an encryption key at `data/secret.key`, and seeds demo users and five fictional patients.
 
+### Fuller demo data
+
+To wipe the database and fill it with random, fictional data that looks like one real working day: 15 patients (a few registered today, a few past or near the end of their retention period), six staff accounts and today's hash-chained activity:
+
+```bash
+python scripts/seed_demo_data.py                 # options: --patients 40 --days 30 --seed 7
+```
+
+This **deletes** `data/hospital.db` and `data/secret.key` first. Stop the app before running it.
+
 ### Demo accounts
 
 | Username      | Password   | Role         |
@@ -21,7 +33,11 @@ Open http://localhost:8501. On first run the app creates `data/hospital.db`, gen
 | `Dr. Bob`     | `doc123`   | Doctor       |
 | `Alice_recep` | `rec123`   | Receptionist |
 
-These are the credentials from the project brief. They are for demonstration only.
+These are the credentials from the project brief. They are for demonstration only. The demo-data script adds `Dr. Ayesha` / `doc456`, `Dr. Hamza` / `doc789` (doctors) and `Zara_recep` / `rec456` (receptionist).
+
+## User interface
+
+The dashboard uses a custom monochrome hospital-system design rather than Streamlit's default look: a top navigation bar (brand, role-filtered menu, signed-in user, log out) replaces the sidebar, and each page has a header with an original line-art illustration, stat cards and styled tables. The styling lives in `hospital/ui/theme.py` (CSS and HTML helpers) and the illustrations in `hospital/ui/art.py` (inline SVG, so nothing is downloaded at runtime). Every value placed into custom HTML is escaped with `html.escape`.
 
 ### Running the tests
 
@@ -95,7 +111,7 @@ Permissions are enforced twice: the sidebar only lists pages a role may open, an
 3. Log in as **Dr. Bob** again: the records now appear with `ANON_xxxx` pseudonyms and masked contacts.
 4. Log in as **Alice_recep**: patient records are fully redacted. Under **Manage Records**, add a patient (the consent box is required) and change a contact number without seeing the old one.
 5. As **admin**, open the **Integrity Audit Log** to see every step above, and the "Integrity verified" banner.
-6. Open **Data Retention**: one seeded record is older than 365 days. Purge it.
+6. Open **Data Retention**: one seeded record (three with the demo-data script) is older than 365 days. Purge it.
 7. Open **Backup & Export** and **Activity Analytics**.
 
 ### Demonstrating tamper detection
@@ -106,7 +122,7 @@ Stop the app, then simulate an attacker with direct database access:
 sqlite3 data/hospital.db "DROP TRIGGER logs_no_update; UPDATE logs SET details='nothing happened' WHERE log_id=3;"
 ```
 
-Start the app and open the Integrity Audit Log as admin: it reports **TAMPERING DETECTED at log_id 3**. The home page overview shows the log as `BROKEN`. Delete `data/` to start fresh; the trigger is recreated on the next start.
+Start the app and open the Integrity Audit Log as admin: it reports **TAMPERING DETECTED at log_id 3**. The dashboard overview shows the log as `BROKEN`. Delete `data/` to start fresh; the trigger is recreated on the next start.
 
 ## Project structure
 
@@ -126,6 +142,10 @@ hospital/
   gdpr.py                   Consent records, retention status and purge
   ui/                       Streamlit pages (login, home, patients, records, audit,
                             export, analytics, retention, consent, footer)
+    theme.py                CSS theme and HTML building blocks (header, cards, tables)
+    art.py                  Original SVG logo, icons and page illustrations
+    navigation.py           Role-aware page registry and top navbar
+scripts/seed_demo_data.py   Reset the database with random fictional demo data
 tests/                      pytest suite covering C, I, A and GDPR features
 .streamlit/config.toml      Hardened Streamlit settings
 ```

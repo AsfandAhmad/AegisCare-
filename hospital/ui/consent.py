@@ -4,7 +4,9 @@ import streamlit as st
 
 from .. import config
 from ..gdpr import record_consent
+from . import art
 from .session import logout
+from .theme import page_header
 
 NOTICE = f"""
 **Privacy notice (v{config.PRIVACY_NOTICE_VERSION})**
@@ -23,13 +25,17 @@ audit log. Patient records are deleted automatically after **{config.RETENTION_D
 
 
 def render_consent_banner(user) -> None:
-    st.title("Before you continue")
+    page_header(
+        "GDPR · Privacy notice", "Before you continue",
+        f"Welcome, {user.username}. Please read and accept how patient data is handled here.",
+        art.document_sign(),
+    )
     with st.container(border=True):
         st.markdown(NOTICE)
         accept, decline, _ = st.columns([1, 1, 3])
-        if accept.button("I accept", type="primary", icon=":material/check:", width="stretch"):
+        if accept.button("I accept", type="primary", width="stretch"):
             record_consent(user)
             st.rerun()
-        if decline.button("Decline & log out", icon=":material/close:", width="stretch"):
+        if decline.button("Decline & log out", width="stretch"):
             logout("Declined privacy notice")
             st.rerun()

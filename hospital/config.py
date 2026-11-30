@@ -23,7 +23,11 @@ RETENTION_DAYS = int(os.getenv("HOSPITAL_RETENTION_DAYS", "365"))
 # SQLite busy timeout (seconds) keeps the app responsive under concurrent access
 DB_TIMEOUT = 10.0
 
-APP_TITLE = "Hospital Privacy Dashboard"
+# Product brand: "Aegis" (the shield of Greek myth) + "Care" (healthcare).
+PRODUCT_NAME = "AegisCare"
+PRODUCT_TAGLINE = "Shielding every patient record"
+PRODUCT_KIND = "Hospital Information System"
+APP_TITLE = f"{PRODUCT_NAME} · {PRODUCT_KIND}"
 
 # Authentication hardening
 SESSION_TIMEOUT_MINUTES = int(os.getenv("HOSPITAL_SESSION_TIMEOUT", "15"))

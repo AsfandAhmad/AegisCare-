@@ -8,23 +8,23 @@ from .. import config
 from ..audit import fetch_logs, verify_chain
 from ..db import LOG_ACTIONS
 from ..rbac import Permission
+from . import art
 from .session import log_view_once, require_permission
+from .theme import caption, int_or_dash, notice, page_header, pill, short_ts, stat_cards, table
 
 
 def _chain_status() -> None:
     status = verify_chain()
     if status.valid:
-        st.success(
-            f"Integrity verified: all {status.entries_checked} log entries form an "
-            "unbroken SHA-256 hash chain.",
-            icon=":material/verified_user:",
-        )
+        stat_cards([
+            ("Hash chain", "Verified", "shield"),
+            ("Entries checked", status.entries_checked, "record"),
+            ("Algorithm", "SHA-256", "lock"),
+        ])
     else:
-        st.error(
-            f"TAMPERING DETECTED at log_id {status.first_broken_id}: {status.reason}. "
-            "Entries from this point on cannot be trusted.",
-            icon=":material/gpp_bad:",
-        )
+        notice("danger",
+               f"TAMPERING DETECTED at log_id {status.first_broken_id}: {status.reason}. "
+               "Entries from this point on cannot be trusted.")
 
 
 def _utc_bound(d: date) -> str:
@@ -34,7 +34,11 @@ def _utc_bound(d: date) -> str:
 def render_audit() -> None:
     require_permission(Permission.VIEW_AUDIT_LOG)
     log_view_once("audit_log", "Viewed integrity audit log")
-    st.title("Integrity Audit Log")
+    page_header(
+        "Admin only · Accountability", "Integrity Audit Log",
+        "Every login, view, change and export. Append-only and chained with SHA-256 so tampering is detectable.",
+        art.shield_log(),
+    )
     _chain_status()
 
     c1, c2, c3 = st.columns([1, 1.5, 1.5])
@@ -48,13 +52,11 @@ def render_audit() -> None:
         start, end = _utc_bound(period[0]), _utc_bound(period[1] + timedelta(days=1))
 
     df = fetch_logs(roles, actions, start, end)
-    st.caption(f"{len(df)} entries")
-    st.dataframe(
+    caption(f"{len(df)} entries match the filters")
+    table(
         df,
-        hide_index=True,
-        width="stretch",
-        column_config={
-            "entry_hash": st.column_config.TextColumn("entry_hash", width="small"),
-            "details": st.column_config.TextColumn("details", width="large"),
-        },
+        labels={"log_id": "#", "user_id": "uid"},
+        formatters={"timestamp": short_ts, "user_id": int_or_dash,
+                    "action": lambda v: pill(v, "alert" if v in ("login_failed", "error") else "")},
+        mono=("entry_hash",),
     )

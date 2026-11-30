@@ -2,6 +2,8 @@
 # Never expose stack traces (which may contain data or paths) in the browser.
 showErrorDetails = "none"
 toolbarMode = "minimal"
+# Navigation lives in the custom top navbar, not the sidebar.
+showSidebarNavigation = false
 
 [server]
 enableXsrfProtection = true
@@ -14,4 +16,13 @@ address = "localhost"
 gatherUsageStats = false
 
 [theme]
-primaryColor = "#0f766e"
+# Monochrome hospital look: white surfaces, black structure.
+base = "light"
+primaryColor = "#111111"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f4f4"
+textColor = "#111111"
+borderColor = "#111111"
+showWidgetBorder = true
+baseRadius = "0.45rem"
+linkColor = "#111111"

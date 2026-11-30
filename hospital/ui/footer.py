@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
+from .. import config
 from ..db import health_check, last_write_time
 
 
@@ -35,10 +36,12 @@ def render_footer(started_at: datetime) -> None:
     except (sqlite3.Error, ValueError):
         last_sync = "unavailable"
 
-    status = f"🟢 Database online ({latency_ms:.1f} ms)" if healthy else "🔴 Database unreachable"
-    st.divider()
-    st.caption(
-        f"{status} &nbsp;|&nbsp; Uptime: {uptime} &nbsp;|&nbsp; "
-        f"Last sync: {last_sync} &nbsp;|&nbsp; "
-        f"Rendered: {datetime.now().astimezone().strftime('%H:%M:%S')}"
+    status = (f'<span class="dot"></span>Database online ({latency_ms:.1f} ms)' if healthy
+              else '<span class="dot down"></span>Database unreachable')
+    st.html(
+        f'<div class="hms-footer"><span>{status}</span>'
+        f"<span><b>Uptime</b> {uptime}</span>"
+        f"<span><b>Last sync</b> {last_sync}</span>"
+        f"<span><b>Rendered</b> {datetime.now().astimezone().strftime('%H:%M:%S')}</span>"
+        f'<span class="brand">{config.PRODUCT_NAME} &middot; {config.PRODUCT_TAGLINE}</span></div>'
     )

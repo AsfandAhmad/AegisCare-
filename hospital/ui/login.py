@@ -1,4 +1,4 @@
-"""Login page."""
+"""Login page: hospital illustration panel on the left, sign-in form on the right."""
 
 import sqlite3
 
@@ -6,45 +6,65 @@ import streamlit as st
 
 from .. import config
 from ..auth import authenticate, lockout_remaining
+from . import art
 from .session import login_user
+from .theme import notice
+
+_ART_PANEL = f"""
+<div class="hms-login-art">
+  <div class="hms-login-brand">{art.img(art.logo("#fff", "#111"), alt="AegisCare logo")}
+    <div>{art.wordmark("xl")}<p>{config.PRODUCT_TAGLINE}</p></div></div>
+  {art.img(art.login_city(), 'city', 'Hospital building illustration')}
+  <ul>
+    <li><b>Confidentiality</b><br>Encrypted &amp; masked records</li>
+    <li><b>Integrity</b><br>Hash-chained audit trail</li>
+    <li><b>Availability</b><br>Backups &amp; health checks</li>
+    <li><b>GDPR</b><br>Consent &amp; retention limits</li>
+  </ul>
+</div>
+"""
 
 
 def render_login() -> None:
-    _, center, _ = st.columns([1, 1.2, 1])
-    with center:
-        st.title("🏥 " + config.APP_TITLE)
-        st.caption("Authorized hospital staff only. All access is logged.")
+    left, right = st.columns([1.25, 1], gap="large", vertical_alignment="center")
+    with left, st.container(key="login_art"):
+        st.html(_ART_PANEL)
+
+    with right, st.container(key="login_form"):
+        st.html(
+            f'<div class="hms-login-head">{art.img(art.logo())}<h2>Staff sign in</h2>'
+            f"<p>Welcome to {config.PRODUCT_NAME}. Authorized hospital staff only; "
+            "every access is recorded.</p></div>"
+        )
 
         if st.session_state.pop("timeout_notice", False):
-            st.warning("Your session expired due to inactivity. Please log in again.")
+            notice("warning", "Your session expired due to inactivity. Please sign in again.")
 
-        with st.form("login_form", clear_on_submit=False):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            submitted = st.form_submit_button("Log in", type="primary", width="stretch")
+        with st.form("login_form", clear_on_submit=False, border=False):
+            username = st.text_input("Username", placeholder="e.g. admin")
+            password = st.text_input("Password", type="password", placeholder="••••••••")
+            submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
 
         if not submitted:
             return
 
         if not username.strip() or not password:
-            st.error("Please enter both username and password.")
+            notice("danger", "Please enter both username and password.")
             return
 
         try:
             remaining = lockout_remaining(username)
             if remaining > 0:
-                st.error(
-                    f"Too many failed attempts. Try again in {remaining} seconds."
-                )
+                notice("danger", f"Too many failed attempts. Try again in {remaining} seconds.")
                 return
 
             user = authenticate(username, password)
         except sqlite3.Error:
-            st.error("Authentication service is temporarily unavailable. Please retry.")
+            notice("danger", "Authentication service is temporarily unavailable. Please retry.")
             return
 
         if user is None:
-            st.error("Invalid username or password.")
+            notice("danger", "Invalid username or password.")
             return
 
         login_user(user)

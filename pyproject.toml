@@ -1,7 +1,7 @@
 [project]
-name = "hospital-privacy-dashboard"
+name = "aegiscare"
 version = "1.0.0"
-description = "Privacy-centric hospital dashboard demonstrating the CIA triad and GDPR controls"
+description = "AegisCare: privacy-centric hospital information system demonstrating the CIA triad and GDPR controls"
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]

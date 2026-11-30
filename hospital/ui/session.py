@@ -8,6 +8,7 @@ from .. import config
 from ..audit import log_action
 from ..auth import User
 from ..rbac import Permission, has_permission
+from .theme import notice
 
 _USER_KEY = "user"
 _ACTIVITY_KEY = "last_activity"
@@ -65,6 +66,6 @@ def require_permission(permission: Permission) -> User:
                 user.role,
                 f"Access denied: missing permission '{permission.value}'",
             )
-        st.error("Access denied: your role is not permitted to view this page.")
+        notice("danger", "Access denied: your role is not permitted to view this page.")
         st.stop()
     return user

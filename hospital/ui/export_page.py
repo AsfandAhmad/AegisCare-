@@ -6,7 +6,9 @@ import streamlit as st
 
 from .. import backup
 from ..rbac import Permission
+from . import art
 from .session import require_permission
+from .theme import caption, notice, page_header, section
 
 
 def _stamp() -> str:
@@ -18,16 +20,19 @@ def _download(label: str, producer, file_name: str, mime: str, help_text: str, k
     # someone actually downloads it, not on every page render.
     st.download_button(
         label, data=producer, file_name=file_name, mime=mime, help=help_text,
-        key=key, on_click="ignore", icon=":material/download:", width="stretch",
+        key=key, on_click="ignore", width="stretch",
     )
 
 
 def render_export() -> None:
     user = require_permission(Permission.EXPORT_DATA)
-    st.title("Backup & Export")
-    st.caption("Every download is recorded in the audit log.")
+    page_header(
+        "Availability · Recovery", "Backup & Export",
+        "Download recovery copies and reports. Every download is recorded in the audit log.",
+        art.database_backup(),
+    )
 
-    st.subheader("Recovery backups")
+    section("Recovery backups")
     c1, c2 = st.columns(2)
     with c1:
         _download(
@@ -43,13 +48,10 @@ def render_export() -> None:
             "Consistent SQLite snapshot (users, patients, logs). Patient data stays encrypted.",
             "dl_db",
         )
-    st.info(
-        "Store the encryption key (data/secret.key) separately from backups. "
-        "Without it encrypted fields cannot be recovered; with it, anyone can read them.",
-        icon=":material/key:",
-    )
+    notice("info", "Store the encryption key (data/secret.key) separately from backups. "
+                   "Without it encrypted fields cannot be recovered; with it, anyone can read them.")
 
-    st.subheader("Reports")
+    section("Reports")
     c1, c2 = st.columns(2)
     with c1:
         _download(
@@ -64,16 +66,13 @@ def render_export() -> None:
             "Complete log including hash chain values for offline verification.", "dl_audit",
         )
 
-    st.subheader("Decrypted export")
-    st.warning(
-        "Contains real names, contacts and diagnoses. Export only when strictly "
-        "necessary (GDPR data minimization).",
-        icon=":material/warning:",
-    )
+    section("Decrypted export")
+    notice("warning", "Contains real names, contacts and diagnoses. Export only when strictly "
+                      "necessary (GDPR data minimization).")
     purpose = st.text_input("Purpose of export", key="raw_export_purpose",
                             placeholder="e.g. Subject access request #2291").strip()
     if len(purpose) < 5:
-        st.caption("Enter a purpose (at least 5 characters) to enable this download.")
+        caption("Enter a purpose (at least 5 characters) to enable this download.")
     else:
         _download(
             "Decrypted patients (CSV)", lambda: backup.raw_csv(user, purpose),
