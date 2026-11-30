@@ -1,0 +1,9 @@
+[project]
+name = "hospital-privacy-dashboard"
+version = "1.0.0"
+description = "Privacy-centric hospital dashboard demonstrating the CIA triad and GDPR controls"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

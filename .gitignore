@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data: database and encryption key must never be committed
+data/
+*.db
+*.db-wal
+*.db-shm
+*.key
+
+# Streamlit / editors
+.streamlit/secrets.toml
+.vscode/
+.idea/

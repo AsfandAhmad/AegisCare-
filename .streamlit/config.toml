@@ -1,0 +1,17 @@
+[client]
+# Never expose stack traces (which may contain data or paths) in the browser.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[server]
+enableXsrfProtection = true
+enableCORS = true
+# Bind to localhost by default; change deliberately when deploying.
+address = "localhost"
+
+[browser]
+# Do not send usage telemetry from a system that handles health data.
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#0f766e"
